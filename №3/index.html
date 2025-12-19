@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Список доставок</title>
+<style>
+  body {
+    font-family: Arial, sans-serif; margin: 20px; background: #f0f0f0;
+  }
+  h1 {
+    text-align: center; margin-bottom: 20px;
+  }
+  .delivery-container {
+    display: flex; flex-wrap: wrap; gap: 15px; justify-content: center;
+  }
+  .card {
+    background: #fff; padding: 15px; border-radius: 8px; width: 250px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    display: flex; flex-direction: column; align-items: center; transition: transform 0.2s;
+  }
+  .card:hover {
+    transform: translateY(-5px);
+  }
+  .name {
+    font-weight: bold; font-size: 1.2em; margin-bottom: 5px;
+  }
+  .address {
+    font-size: 0.95em; margin-bottom: 10px; text-align: center;
+  }
+  .distance {
+    font-size: 0.95em; margin-top: auto; display: flex; align-items: center;
+  }
+  .distance span {
+    margin-left: 5px;
+  }
+  #result {
+    margin-top: 20px; font-size: 1.2em; text-align: center;
+  }
+  button {
+    display: block; margin: 20px auto; padding: 10px 20px; font-size: 1em; cursor: pointer;
+    border: none; border-radius: 5px; background-color: #4CAF50; color: white;
+  }
+  button:hover {
+    background-color: #45a049;
+  }
+</style>
+</head>
+<body>
+
+<h1>Список доставок</h1>
+<div class="delivery-container" id="delivery-container"></div>
+<button id="calculateBtn">Рассчитать общее расстояние</button>
+<div id="result"></div>
+
+<script>
+class Delivery {
+  constructor(name, address, distance, status='active') {
+    this._name = name;
+    this._address = address;
+    this._distance = distance;
+    this._status = status;
+  }
+  get name() { return this._name; }
+  set name(value) { this._name = value; }
+  get address() { return this._address; }
+  set address(value) { this._address = value; }
+  get distance() { return this._distance; }
+  set distance(value) { this._distance = value; }
+  get status() { return this._status; }
+  set status(value) { this._status = value; }
+}
+
+class EditDelivery {
+  static getTotalDistance(deliveries) {
+    return deliveries.reduce((total, delivery) => {
+      if (delivery.status !== 'canceled') {
+        return total + delivery.distance;
+      }
+      return total;
+    }, 0);
+  }
+}
+
+const deliveryArr = [
+  new Delivery("Ольга", "ул. Вымыслов, д. 12", 8),
+  new Delivery("Дмитрий", "ул. Задачная, д. 7", 3, 'canceled'),
+  new Delivery("Оля", "ул. Ткачей, д. 43", 11),
+  new Delivery("Иван", "пр. Ленина, д. 5", 15),
+  new Delivery("Мария", "ул. Зеленая, д. 20", 6)
+];
+
+const container = document.getElementById('delivery-container');
+
+function renderDeliveries() {
+  container.innerHTML = '';
+  deliveryArr.forEach(delivery => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'name';
+    nameEl.textContent = delivery.name;
+
+    const addressEl = document.createElement('div');
+    addressEl.className = 'address';
+    addressEl.textContent = delivery.address;
+
+    const distanceEl = document.createElement('div');
+    distanceEl.className = 'distance';
+    distanceEl.innerHTML = `<strong>Расстояние:</strong> <span>${delivery.distance}</span> км`;
+
+    const statusEl = document.createElement('div');
+    statusEl.style.marginTop = '5px';
+    statusEl.innerHTML = `<strong>Статус:</strong> ${delivery.status}`;
+
+    card.appendChild(nameEl);
+    card.appendChild(addressEl);
+    card.appendChild(distanceEl);
+    card.appendChild(statusEl);
+
+    container.appendChild(card);
+  });
+}
+
+renderDeliveries();
+
+const resultDiv = document.getElementById('result');
+const btn = document.getElementById('calculateBtn');
+
+btn.addEventListener('click', () => {
+  const total = EditDelivery.getTotalDistance(deliveryArr);
+  resultDiv.textContent = `Общее расстояние (без учёта отменённых): ${total} км`;
+});
+</script>
+
+</body>
+</html>

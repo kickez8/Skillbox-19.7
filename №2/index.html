@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Доставки курьера</title>
+    <style>
+        body {
+            font-family: Arial;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        
+        h1 {
+            margin-bottom: 20px;
+        }
+        
+        .delivery-card {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .status-delivery { border-left: 4px solid #3498db; }
+        .status-delivered { border-left: 4px solid #2ecc71; }
+        .status-canceled { border-left: 4px solid #e74c3c; }
+        
+        button {
+            padding: 5px 10px;
+            margin-right: 5px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        
+        .edit-btn { background: #f39c12; color: white; }
+        .add-btn { background: #27ae60; color: white; padding: 10px; }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.3);
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 20px;
+            margin: 50px auto;
+            width: 300px;
+            border-radius: 5px;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0 15px 0;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Список доставок</h1>
+    
+    <button class="add-btn" onclick="openModal()">Добавить доставку</button>
+    
+    <div id="deliveriesList"></div>
+    
+    <!-- Модальное окно -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h3 id="modalTitle">Новая доставка</h3>
+            <form id="deliveryForm">
+                <input type="hidden" id="editIndex">
+                <input type="text" id="name" placeholder="Имя покупателя" required>
+                <input type="text" id="address" placeholder="Адрес" required>
+                <input type="number" id="distance" placeholder="Расстояние" required>
+                <select id="status">
+                    <option value="delivery">Доставляется</option>
+                    <option value="delivered">Доставлен</option>
+                    <option value="canceled">Отменён</option>
+                </select>
+                <div style="margin-top: 15px;">
+                    <button type="button" onclick="closeModal()">Отмена</button>
+                    <button type="submit">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ===== БАЗОВЫЙ КЛАСС Delivery =====
+        class Delivery {
+            constructor(name, address, distance) {
+                this.name = name;
+                this.address = address;
+                this.distance = distance;
+            }
+            
+            get distanceWithUnit() {
+                return `${this.distance} км`;
+            }
+            
+            createCard() {
+                const card = document.createElement('div');
+                card.className = 'delivery-card';
+                
+                card.innerHTML = `
+                    <h3>${this.name}</h3>
+                    <p><strong>Адрес:</strong> ${this.address}</p>
+                    <p><strong>Расстояние:</strong> ${this.distanceWithUnit}</p>
+                `;
+                
+                return card;
+            }
+        }
+
+        // ===== УНАСЛЕДОВАННЫЙ КЛАСС EditDelivery =====
+        class EditDelivery extends Delivery {
+            constructor(name, address, distance, status = 'delivery') {
+                super(name, address, distance); // вызов конструктора родителя
+                this.status = status; // новый атрибут
+            }
+            
+            // Геттер для отображения статуса
+            get statusText() {
+                const statusMap = {
+                    'delivery': 'Доставляется',
+                    'delivered': 'Доставлен',
+                    'canceled': 'Отменён'
+                };
+                return statusMap[this.status] || this.status;
+            }
+            
+            // Переопределяем метод создания карточки
+            createCard(index) {
+                const card = super.createCard();
+                
+                // Добавляем класс статуса
+                card.classList.add(`status-${this.status}`);
+                
+                // Добавляем статус и кнопку редактирования
+                const statusHTML = `<p><strong>Статус:</strong> ${this.statusText}</p>`;
+                const editBtn = `<button class="edit-btn" onclick="editDelivery(${index})">Изменить</button>`;
+                
+                card.innerHTML += statusHTML + editBtn;
+                
+                return card;
+            }
+            
+            // Метод для обновления данных
+            update(name, address, distance, status) {
+                this.name = name;
+                this.address = address;
+                this.distance = distance;
+                this.status = status;
+            }
+        }
+
+        // ===== ДАННЫЕ И ФУНКЦИОНАЛ =====
+        const deliveries = [
+            new EditDelivery("Ольга", "ул. Вымыслов, д. 12", 8, "delivery"),
+            new EditDelivery("Дмитрий", "ул. Задачная, д. 7", 3, "delivered"),
+            new EditDelivery("Оля", "ул. Ткачей, д. 43", 11, "canceled")
+        ];
+
+        function renderDeliveries() {
+            const container = document.getElementById('deliveriesList');
+            container.innerHTML = '';
+            
+            deliveries.forEach((delivery, index) => {
+                container.appendChild(delivery.createCard(index));
+            });
+        }
+
+        // ===== МОДАЛЬНОЕ ОКНО =====
+        let isEditing = false;
+        let editIndex = -1;
+
+        function openModal(index = -1) {
+            const modal = document.getElementById('modal');
+            const title = document.getElementById('modalTitle');
+            const form = document.getElementById('deliveryForm');
+            
+            if (index >= 0) {
+                // Редактирование
+                isEditing = true;
+                editIndex = index;
+                const delivery = deliveries[index];
+                
+                title.textContent = 'Редактировать доставку';
+                document.getElementById('name').value = delivery.name;
+                document.getElementById('address').value = delivery.address;
+                document.getElementById('distance').value = delivery.distance;
+                document.getElementById('status').value = delivery.status;
+                document.getElementById('editIndex').value = index;
+            } else {
+                // Добавление
+                isEditing = false;
+                title.textContent = 'Новая доставка';
+                form.reset();
+            }
+            
+            modal.style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+            document.getElementById('deliveryForm').reset();
+        }
+
+        // Обработка формы
+        document.getElementById('deliveryForm').onsubmit = function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('name').value;
+            const address = document.getElementById('address').value;
+            const distance = parseFloat(document.getElementById('distance').value);
+            const status = document.getElementById('status').value;
+            
+            if (isEditing) {
+                // Обновляем существующую доставку
+                deliveries[editIndex].update(name, address, distance, status);
+            } else {
+                // Добавляем новую доставку
+                deliveries.push(new EditDelivery(name, address, distance, status));
+            }
+            
+            renderDeliveries();
+            closeModal();
+        };
+
+        // Функция для редактирования (доступна глобально)
+        window.editDelivery = function(index) {
+            openModal(index);
+        };
+
+        // Закрытие модалки при клике вне её
+        window.onclick = function(event) {
+            const modal = document.getElementById('modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        };
+
+        // Первоначальная отрисовка
+        renderDeliveries();
+    </script>
+</body>
+</html>
